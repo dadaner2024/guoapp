@@ -51,6 +51,19 @@ bool audioOnly(Tracks tracks) {
 
 final _diagnosticAddress = RegExp(r'[a-z]+://\S+', caseSensitive: false);
 
+String _interpolationFilter(FrameInterpolation value) =>
+    'lavfi=[minterpolate=fps=${value.fps}:mi_mode=mci:mc_mode=obmc:me_mode=bidir:me=epzs:vsbmc=1]';
+
+String _copyHardwareDecoder(String hwdec) {
+  if (hwdec == 'no' || hwdec.endsWith('-copy')) return hwdec;
+  if (hwdec == 'auto' || hwdec == 'auto-safe') return 'auto-copy';
+  final variants = hwdec.split(',');
+  for (final variant in variants) {
+    if (variant.endsWith('-copy')) return variant;
+  }
+  return '${variants.first}-copy';
+}
+
 String _diagnostic(Object error) {
   final text = error.toString().replaceAll(_diagnosticAddress, '[地址]');
   return text.length > 300 ? text.substring(0, 300) : text;
@@ -1053,7 +1066,9 @@ class PlaybackSession extends ChangeNotifier {
   Future<void> _configure(Player target, PlaybackPlan plan) async {
     final platform = target.platform;
     if (platform is! NativePlayer) return;
-    final decoder = store.playbackPreferences.televisionDecoder;
+    final preferences = store.playbackPreferences;
+    final decoder = preferences.televisionDecoder;
+    final interpolation = preferences.frameInterpolation;
     final hwdec = switch (decoder) {
       TelevisionDecoder.software => 'no',
       TelevisionDecoder.hardwareDirect when Platform.isAndroid => 'mediacodec',
@@ -1071,8 +1086,12 @@ class PlaybackSession extends ChangeNotifier {
       _ when Platform.isLinux => 'auto-safe',
       _ => null,
     };
-    if (hwdec != null) {
-      await platform.setProperty('hwdec', hwdec);
+    final effectiveHwdec =
+        interpolation.enabled && hwdec != null
+            ? _copyHardwareDecoder(hwdec)
+            : hwdec;
+    if (effectiveHwdec != null) {
+      await platform.setProperty('hwdec', effectiveHwdec);
       if (Platform.isIOS) {
         String configured;
         try {
@@ -1085,8 +1104,8 @@ class PlaybackSession extends ChangeNotifier {
         unawaited(
           _recordVideoDiagnostic(
             'configure player=$role session=${plan.session} '
-            'decoder=${decoder.name} hwdec_requested=$hwdec '
-            'hwdec_option=$configured',
+            'decoder=${decoder.name} hwdec_requested=$effectiveHwdec '
+            'hwdec_option=$configured interpolation=${interpolation.name}',
           ),
         );
       }
@@ -1119,6 +1138,12 @@ class PlaybackSession extends ChangeNotifier {
     if (Platform.isIOS) {
       await platform.setProperty('vid', _videoHidden ? 'no' : 'auto');
     }
+    try {
+      await platform.setProperty(
+        'vf',
+        interpolation.enabled ? _interpolationFilter(interpolation) : '',
+      );
+    } catch (_) {}
   }
 
   Future<void> play(

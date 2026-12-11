@@ -233,6 +233,19 @@ class SettingsSection extends StatelessWidget {
             onChanged: (fit) =>
                 savePreferences(preferences.copyWith(videoFit: fit)),
           ),
+          if (!Platform.isAndroid ||
+              preferences.androidEngine == AndroidPlayerEngine.mpv)
+            ValueTile<FrameInterpolation>(
+              title: tr('运动补帧'),
+              subtitle: tr('把低帧率视频插值到目标帧率，画面更流畅但更耗电，下次播放生效'),
+              options: {
+                for (final value in FrameInterpolation.values)
+                  value: value.label,
+              },
+              value: preferences.frameInterpolation,
+              onChanged: (value) =>
+                  savePreferences(preferences.copyWith(frameInterpolation: value)),
+            ),
         ],
       ),
       SettingsCard(

@@ -1342,4 +1342,10 @@ const englishTexts = <String, String>{
       'About 30 MB; how long it takes depends on your network. Translation turns on automatically when it finishes, so you can close this window.',
   '已用时 {0}': '{0} elapsed',
   '后台下载': 'Run in background',
+  '48 帧': '48 fps',
+  '60 帧': '60 fps',
+  '120 帧': '120 fps',
+  '运动补帧': 'Motion interpolation',
+  '把低帧率视频插值到目标帧率，画面更流畅但更耗电，下次播放生效':
+      'Interpolates low-frame-rate video up to the target rate for smoother motion. Uses more power; takes effect on next playback',
 };

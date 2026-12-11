@@ -19,6 +19,20 @@ enum AndroidPlayerEngine { exoplayer, mpv }
 
 enum TelevisionDecoder { optimized, hardware, software, hardwareDirect }
 
+enum FrameInterpolation {
+  off(0, '关闭'),
+  fps48(48, '48 帧'),
+  fps60(60, '60 帧'),
+  fps120(120, '120 帧');
+
+  const FrameInterpolation(this.fps, this._label);
+
+  final int fps;
+  final String _label;
+  String get label => tr(_label);
+  bool get enabled => fps > 0;
+}
+
 enum DanmakuCoverage {
   quarter(.25, '顶部四分之一'),
   half(.5, '顶部一半'),
@@ -115,6 +129,7 @@ class PlaybackPreferences {
     this.preload = true,
     this.androidEngine = AndroidPlayerEngine.exoplayer,
     this.televisionDecoder = TelevisionDecoder.optimized,
+    this.frameInterpolation = FrameInterpolation.off,
     this.preopen,
     this.doubleTapSeek = true,
     this.swipeLevels = true,
@@ -154,6 +169,7 @@ class PlaybackPreferences {
   final bool preload;
   final AndroidPlayerEngine androidEngine;
   final TelevisionDecoder televisionDecoder;
+  final FrameInterpolation frameInterpolation;
   final bool? preopen;
   final bool doubleTapSeek;
   final bool swipeLevels;
@@ -192,6 +208,7 @@ class PlaybackPreferences {
     bool? preload,
     AndroidPlayerEngine? androidEngine,
     TelevisionDecoder? televisionDecoder,
+    FrameInterpolation? frameInterpolation,
     bool? preopen,
     bool? doubleTapSeek,
     bool? swipeLevels,
@@ -227,6 +244,7 @@ class PlaybackPreferences {
     preload: preload ?? this.preload,
     androidEngine: androidEngine ?? this.androidEngine,
     televisionDecoder: televisionDecoder ?? this.televisionDecoder,
+    frameInterpolation: frameInterpolation ?? this.frameInterpolation,
     preopen: preopen ?? this.preopen,
     doubleTapSeek: doubleTapSeek ?? this.doubleTapSeek,
     swipeLevels: swipeLevels ?? this.swipeLevels,
@@ -265,6 +283,8 @@ class PlaybackPreferences {
     if (androidEngine != AndroidPlayerEngine.exoplayer)
       'androidEngine': androidEngine.name,
     'televisionDecoder': televisionDecoder.name,
+    if (frameInterpolation != FrameInterpolation.off)
+      'frameInterpolation': frameInterpolation.name,
     if (preopen != null) 'preopen': preopen,
     'doubleTapSeek': doubleTapSeek,
     'swipeLevels': swipeLevels,
@@ -336,6 +356,9 @@ class PlaybackPreferences {
       televisionDecoder:
           TelevisionDecoder.values.asNameMap()[value['televisionDecoder']] ??
           TelevisionDecoder.optimized,
+      frameInterpolation:
+          FrameInterpolation.values.asNameMap()[value['frameInterpolation']] ??
+          FrameInterpolation.off,
       preopen: value['preopen'] as bool?,
       doubleTapSeek: value['doubleTapSeek'] as bool? ?? true,
       swipeLevels: value['swipeLevels'] as bool? ?? true,
